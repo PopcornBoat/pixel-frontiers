@@ -4,7 +4,7 @@ Run the format, lint, type, map, unit, production build and Chromium checks desc
 
 Vitest covers fixed-seed state hashes, deterministic routing, command ordering, both capture directions, contested and empty tiles, adjacency and same-tick capture ordering, construction rejections, symmetric Supply accounting, production caps, barracks disable and expiry, commander fairness, death, HQ victory and the time cap.
 
-Playwright exercises the compiled Web build with desktop Chromium and a touch-enabled phone profile. It checks pause, queued commands, invalid and valid construction, visible ownership changes and background suspension.
+Playwright exercises the compiled Web build with desktop Chromium and a touch-enabled phone profile. It checks faction selection, bottom-side deployment, affordability of both extra barracks during automatic training, pause, queued commands, invalid and valid construction, visible ownership changes and background suspension.
 
 The benchmark runs 100 seeds per scenario by default. `forward-vs-rear` and `rear-vs-forward` compare placement in paired starts with the same map, costs and order policy. `counterattack` uses scripted legal orders to hold, capture, build, lose and then retake the same tile. `--trace` records every changed control value as a sparse, per-tick timeline. The seed, content hash, source revision, outcomes and command logs support repeat runs.
 

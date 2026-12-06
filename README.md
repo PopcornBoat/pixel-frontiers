@@ -14,9 +14,10 @@ npm run preview
 
 Open the local URL printed by Vite. To work on the game with hot reload, run `npm run dev`. The production site is in `dist/` and can be served by a static HTTP server. It uses local assets and has no backend.
 
-- **Attack HQ** directs your army at Red HQ. **Target tile** lets you select an adjacent enemy or neutral frontier tile.
+- Choose **Play Blue** or **Play Red** to start. Your army deploys from the bottom of the map. After a match, **Play again** opens faction selection.
+- **Attack HQ** directs your army at the enemy HQ. **Target tile** lets you select an adjacent enemy or neutral frontier tile.
 - **Hold** keeps soldiers near defensible ground close to their current positions. Nearby combat is automatic.
-- **Build barracks** previews cost and placement validity. Select a vacant, buildable Blue tile connected to your HQ.
+- **Build barracks** previews cost and placement validity. Select a vacant, buildable tile connected to your HQ and owned by your faction. Each HQ earns 9 Supply per second, and each training order spends 20 Supply.
 - **Pause** freezes the battle. You can still give orders, which take effect in the order received on the next tick after resuming.
 - The map supports mouse, touch, and arrow keys with Enter. Capture pressure appears on the tile that is under pressure. Its base color changes at full capture.
 

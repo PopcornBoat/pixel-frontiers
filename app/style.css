@@ -186,7 +186,8 @@ canvas {
   gap: 6px;
 }
 .legend i,
-.faction i {
+.faction i,
+.faction-options i {
   display: inline-block;
   width: 8px;
   height: 8px;
@@ -236,6 +237,11 @@ canvas {
 }
 .red h2 {
   color: var(--red);
+}
+.faction h2 small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.61rem;
 }
 .faction p {
   margin: 7px 0 4px;
@@ -294,21 +300,27 @@ dd {
   white-space: nowrap;
 }
 .supply {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  gap: 4px;
   border-top: 1px solid var(--border);
   padding: 9px 12px;
   font-size: 0.74rem;
 }
+.supply-total,
+.supply-rates {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
 .supply strong {
-  margin-left: auto;
   font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
   color: var(--paper);
 }
-.supply small {
+.supply-rates {
   color: var(--muted);
+  font-size: 0.65rem;
 }
 .commands {
   padding: 12px;
@@ -350,7 +362,8 @@ dd {
   line-height: 1.6;
   color: var(--muted);
 }
-.result {
+.result,
+.faction-picker {
   position: absolute;
   inset: 0;
   display: grid;
@@ -359,24 +372,39 @@ dd {
   background: #171f1bd9;
   text-align: center;
 }
+.faction-picker {
+  background: #171f1b80;
+}
 .result-panel {
   background: var(--panel);
   padding: 19px;
   border: 1px solid #75816b;
 }
-.result h2 {
+.result-panel h2 {
   margin: 0;
   font:
     1.8rem Georgia,
     serif;
   color: var(--paper);
 }
-.result p {
+.result-panel p {
   font-size: 0.77rem;
   color: var(--muted);
 }
 .result button {
   min-width: 110px;
+}
+.faction-options {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.faction-options button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 100px;
 }
 
 @media (max-width: 680px) {

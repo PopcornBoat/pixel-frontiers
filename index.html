@@ -41,6 +41,25 @@
               tabindex="0"
               aria-label="Border Field battle map. Use arrow keys to select a tile and Enter to target it or place a barracks."
             ></canvas>
+            <div
+              id="faction-picker"
+              class="faction-picker"
+              role="group"
+              aria-labelledby="faction-title"
+            >
+              <div class="result-panel">
+                <h2 id="faction-title">Choose your faction</h2>
+                <p>Your army starts at the bottom of the map.</p>
+                <div class="faction-options">
+                  <button type="button" id="choose-blue">
+                    <i class="blue-mark"></i>Play Blue
+                  </button>
+                  <button type="button" id="choose-red">
+                    <i class="red-mark"></i>Play Red
+                  </button>
+                </div>
+              </div>
+            </div>
             <div id="result" class="result" hidden>
               <div class="result-panel">
                 <h2 id="result-title"></h2>
@@ -61,7 +80,10 @@
           <section class="overview" aria-label="Army overview">
             <div class="factions">
               <article class="faction blue">
-                <h2><i class="blue-mark"></i>Blue HQ</h2>
+                <h2>
+                  <i class="blue-mark"></i>Blue HQ
+                  <small id="blue-player" hidden>You</small>
+                </h2>
                 <p>
                   <strong id="blue-hp"></strong><span class="hq-max"></span>
                 </p>
@@ -85,7 +107,10 @@
                 </dl>
               </article>
               <article class="faction red">
-                <h2><i class="red-mark"></i>Red HQ</h2>
+                <h2>
+                  <i class="red-mark"></i>Red HQ
+                  <small id="red-player" hidden>You</small>
+                </h2>
                 <p><strong id="red-hp"></strong><span class="hq-max"></span></p>
                 <progress id="red-health" aria-label="Red HQ health"></progress>
                 <dl>
@@ -105,12 +130,16 @@
               </article>
             </div>
             <div class="supply">
-              <span>Supply</span><strong id="supply"></strong
-              ><small id="income"></small>
+              <div class="supply-total">
+                <span>Supply</span><strong id="supply"></strong>
+              </div>
+              <div class="supply-rates">
+                <span id="income"></span><span id="training-cost"></span>
+              </div>
             </div>
           </section>
 
-          <section class="commands" aria-label="Blue orders">
+          <section class="commands" aria-label="Your orders">
             <div class="command-header">
               <h2>Orders</h2>
               <span id="current-order"></span>
@@ -128,8 +157,8 @@
             <p id="feedback" role="status"></p>
           </section>
           <p class="instructions">
-            Take down Red HQ. Ashigaru train and fight automatically. Claim
-            connected land to build closer to the front.
+            Take down the enemy HQ. Ashigaru train and fight automatically.
+            Claim connected land to build closer to the front.
           </p>
         </aside>
       </main>

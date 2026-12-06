@@ -2,6 +2,7 @@ import { rules } from "../core/config";
 import { neighborsOf } from "../core/map";
 import type { Battle } from "../core/battle";
 import type { Faction, Owner, Point, Soldier } from "../core/types";
+import type { BoardView } from "./board-view";
 
 const pixels = rules.tilePixels;
 const colors = {
@@ -138,12 +139,13 @@ export class BattlefieldRenderer {
   private readonly cached: string[];
   private readonly previous = new Map<number, Point>();
   private lastGroundTick = -1;
-  private match: Battle;
-
-  constructor(canvas: HTMLCanvasElement, battle: Battle) {
-    this.match = battle;
-    canvas.width = battle.map.width * pixels;
-    canvas.height = battle.map.height * pixels;
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly battle: Battle,
+    private readonly view: BoardView,
+  ) {
+    canvas.width = view.width * pixels;
+    canvas.height = view.height * pixels;
     this.ctx = canvas.getContext("2d", { alpha: false })!;
     this.ctx.imageSmoothingEnabled = false;
     this.ground = document.createElement("canvas");
@@ -156,32 +158,26 @@ export class BattlefieldRenderer {
     this.cached = Array(battle.map.tiles.length).fill("");
   }
 
-  remember(battle: Battle): void {
+  remember(): void {
     this.previous.clear();
-    for (const { id, x, y } of battle.state.soldiers)
+    for (const { id, x, y } of this.battle.state.soldiers)
       this.previous.set(id, { x, y });
   }
 
-  draw(battle: Battle, alpha: number, selection: Selection | null): void {
-    if (this.match !== battle) {
-      this.match = battle;
-      this.previous.clear();
-      this.cached.fill("");
-      this.lastGroundTick = -1;
-    }
-    const { map, state } = battle;
+  draw(alpha: number, selection: Selection | null): void {
+    const { map, state } = this.battle;
     if (state.tick !== this.lastGroundTick) {
       for (let tile = 0; tile < map.tiles.length; tile++)
-        this.paintTerrainTile(battle, tile);
+        this.paintTerrainTile(tile);
       this.lastGroundTick = state.tick;
     }
     this.ctx.drawImage(this.ground, 0, 0);
     const corner = (tile: number): [number, number] => [
-      (tile % map.width) * pixels,
-      Math.floor(tile / map.width) * pixels,
+      this.view.cells[tile].x * pixels,
+      this.view.cells[tile].y * pixels,
     ];
 
-    const order = state.armies.blue.strategy;
+    const order = state.armies[this.view.side].strategy;
     if (order.type === "attack")
       frame(this.ctx, ...corner(order.tile), "#fae7a9");
     for (const hq of Object.values(state.hq)) {
@@ -219,14 +215,12 @@ export class BattlefieldRenderer {
     const ratio = pixels / rules.positionScale;
     for (const soldier of state.soldiers) {
       const old = this.previous.get(soldier.id) ?? soldier;
-      const x =
-        Math.floor((old.x + alpha * (soldier.x - old.x)) * ratio) +
-        (soldier.id % 5) -
-        2;
-      const y =
-        Math.floor((old.y + alpha * (soldier.y - old.y)) * ratio) +
-        (Math.floor(soldier.id / 5) % 5) -
-        2;
+      const at = this.view.position(
+        old.x + alpha * (soldier.x - old.x),
+        old.y + alpha * (soldier.y - old.y),
+      );
+      const x = Math.floor(at.x * ratio) + (soldier.id % 5) - 2;
+      const y = Math.floor(at.y * ratio) + (Math.floor(soldier.id / 5) % 5) - 2;
       drawSoldier(this.ctx, x, y, soldier, state.tick);
     }
     if (selection)
@@ -238,11 +232,10 @@ export class BattlefieldRenderer {
       );
   }
 
-  private paintTerrainTile(battle: Battle, tile: number): void {
-    const { map, state } = battle;
+  private paintTerrainTile(tile: number): void {
+    const { map, state } = this.battle;
     const { owner, control, remainder } = state.territory[tile];
-    const gridX = tile % map.width;
-    const gridY = Math.floor(tile / map.width);
+    const { x: gridX, y: gridY } = this.view.cells[tile];
     const x = gridX * pixels;
     const y = gridY * pixels;
     const palette = colors[owner];
@@ -285,11 +278,11 @@ export class BattlefieldRenderer {
     ctx.fillStyle = palette.edge;
     for (let index = 0; index < this.adjacent[tile].length; index++) {
       if (adjacentOwners[index] === owner) continue;
-      const next = this.adjacent[tile][index];
-      if (next === tile - map.width) ctx.fillRect(x, y, pixels, 1);
-      if (next === tile + map.width) ctx.fillRect(x, y + pixels - 1, pixels, 1);
-      if (next === tile - 1) ctx.fillRect(x, y, 1, pixels);
-      if (next === tile + 1) ctx.fillRect(x + pixels - 1, y, 1, pixels);
+      const next = this.view.cells[this.adjacent[tile][index]];
+      if (next.y < gridY) ctx.fillRect(x, y, pixels, 1);
+      if (next.y > gridY) ctx.fillRect(x, y + pixels - 1, pixels, 1);
+      if (next.x < gridX) ctx.fillRect(x, y, 1, pixels);
+      if (next.x > gridX) ctx.fillRect(x + pixels - 1, y, 1, pixels);
     }
     if (filled > 0) {
       ctx.fillStyle = "#2d3932";

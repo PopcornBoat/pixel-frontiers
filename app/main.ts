@@ -1,9 +1,10 @@
 import "./style.css";
 import { Battle } from "../core/battle";
 import { rules, supply, tickMilliseconds } from "../core/config";
-import { territoryCount, tileAt } from "../core/map";
-import { factions } from "../core/types";
-import type { BattleEvent, BuildFailure, Order } from "../core/types";
+import { territoryCount } from "../core/map";
+import { factions, opponent } from "../core/types";
+import type { BattleEvent, BuildFailure, Faction, Order } from "../core/types";
+import { BoardView } from "./board-view";
 import { BattlefieldRenderer } from "./renderer";
 import type { Selection } from "./renderer";
 
@@ -28,6 +29,7 @@ const ui = {
   phase: element("phase"),
   time: element("battle-time"),
   supply: element("supply"),
+  picker: element("faction-picker"),
   result: element("result"),
   title: element("result-title"),
   detail: element("result-detail"),
@@ -38,44 +40,57 @@ const hud = factions.map((side) => ({
   tiles: element(`${side}-tiles`),
   units: element(`${side}-troops`),
   buildings: element(`${side}-barracks`),
+  player: element(`${side}-player`),
   health: element<HTMLProgressElement>(`${side}-health`),
 }));
 for (const team of hud) team.health.max = rules.hq.hp;
 document
   .querySelectorAll<HTMLElement>(".hq-max")
   .forEach((element) => showText(element, ` / ${rules.hq.hp}`));
-showText(element("income"), `+${rules.supply.income}/s`);
+showText(element("income"), `HQ +${rules.supply.income}/s`);
+showText(element("training-cost"), `Training −${rules.ashigaru.cost}/unit`);
 showText(element("build-cost"), rules.barracks.cost);
 
 type Mode = "orders" | "attack" | "build";
-const help: Record<Mode, string> = {
-  orders: "Choose an order or a construction site.",
-  attack: "Select a frontier tile or Red HQ.",
-  build: `Select connected Blue land. Costs ${rules.barracks.cost} Supply.`,
-};
+const names: Record<Faction, string> = { blue: "Blue", red: "Red" };
 let mode: Mode = "orders";
 let tile = -1;
+let started = false;
 let paused = false;
 let lastFrame: number | undefined;
 let accumulator = 0;
 let cachedTick = -1;
 let buildOptions: readonly (BuildFailure | null)[] = [];
-let battle = new Battle({ onEvent });
-const renderer = new BattlefieldRenderer(ui.canvas, battle);
+let battle = new Battle();
+let view = new BoardView(battle.map, "blue");
+let renderer = new BattlefieldRenderer(ui.canvas, battle, view);
+
+function helpText(): string {
+  if (!started) return "Choose your faction to begin.";
+  if (mode === "attack")
+    return `Select a frontier tile or ${names[opponent(view.side)]} HQ.`;
+  if (mode === "build")
+    return `Select connected ${names[view.side]} land. Costs ${rules.barracks.cost} Supply.`;
+  return "Choose an order or a construction site.";
+}
 
 function coordinates(tile: number): string {
-  return `${String.fromCharCode(65 + (tile % battle.map.width))}${Math.floor(tile / battle.map.width) + 1}`;
+  const { x, y } = view.cells[tile];
+  return `${String.fromCharCode(65 + x)}${y + 1}`;
 }
 
 function onEvent(event: BattleEvent): void {
-  if (event.type === "command" && event.input.order.side === "blue") {
+  if (event.type === "command" && event.input.order.side === view.side) {
     const { order } = event.input;
     if (event.rejected) showText(ui.feedback, event.rejected);
     else if (order.type === "BUILD_BARRACKS")
       showText(ui.feedback, `Barracks built at ${coordinates(order.tile)}.`);
     else if (order.type === "HOLD") showText(ui.feedback, "Hold order issued.");
     else if (order.type === "ATTACK_HQ")
-      showText(ui.feedback, "Attack Red HQ order issued.");
+      showText(
+        ui.feedback,
+        `Attack ${names[opponent(view.side)]} HQ order issued.`,
+      );
     else
       showText(
         ui.feedback,
@@ -84,14 +99,7 @@ function onEvent(event: BattleEvent): void {
   }
   if (event.type === "result") {
     const { winner, reason } = event.result;
-    showText(
-      ui.title,
-      winner === "blue"
-        ? "Blue victory"
-        : winner === "red"
-          ? "Red victory"
-          : "Draw",
-    );
+    showText(ui.title, winner === "draw" ? "Draw" : `${names[winner]} victory`);
     const details = {
       hq: "The battle ended at headquarters.",
       time: "The battle reached the time limit.",
@@ -106,7 +114,7 @@ function setMode(next: Mode): void {
   mode = next;
   ui.build.setAttribute("aria-pressed", String(mode === "build"));
   ui.target.setAttribute("aria-pressed", String(mode === "attack"));
-  showText(ui.feedback, help[mode]);
+  showText(ui.feedback, helpText());
 }
 
 function stopClock(): void {
@@ -115,7 +123,7 @@ function stopClock(): void {
 }
 
 function togglePause(): void {
-  if (battle.state.result) return;
+  if (!started || battle.state.result) return;
   paused = !paused;
   stopClock();
   updateHud();
@@ -125,6 +133,7 @@ function updateHud(): void {
   const { state, map } = battle;
   for (const team of hud) {
     const { side } = team;
+    team.player.hidden = !started || side !== view.side;
     showText(team.hp, state.hq[side].hp);
     team.health.value = state.hq[side].hp;
     showText(team.tiles, territoryCount(map, state.territory, side));
@@ -137,15 +146,19 @@ function updateHud(): void {
       `${state.barracks.filter((building) => building.side === side).length}/${rules.barracks.cap}`,
     );
   }
-  showText(ui.supply, Math.floor(state.armies.blue.supply / supply(1)));
-  const strategy = state.armies.blue.strategy;
+  const army = state.armies[view.side];
+  const enemy = opponent(view.side);
+  showText(ui.supply, Math.floor(army.supply / supply(1)));
+  const strategy = army.strategy;
   showText(
     ui.order,
-    strategy.type === "hold"
-      ? "Holding ground"
-      : strategy.tile === state.hq.red.tile
-        ? "Attacking Red HQ"
-        : `Attacking ${coordinates(strategy.tile)}`,
+    !started
+      ? ""
+      : strategy.type === "hold"
+        ? "Holding ground"
+        : strategy.tile === state.hq[enemy].tile
+          ? `Attacking ${names[enemy]} HQ`
+          : `Attacking ${coordinates(strategy.tile)}`,
   );
   const second = Math.floor(state.tick / rules.ticksPerSecond);
   showText(
@@ -153,14 +166,19 @@ function updateHud(): void {
     `${String(Math.floor(second / 60)).padStart(2, "0")}:${String(second % 60).padStart(2, "0")}`,
   );
   showText(ui.pause, paused ? "Resume" : "Pause");
-  showText(ui.phase, state.result ? "Finished" : paused ? "Paused" : "Live");
+  showText(
+    ui.phase,
+    !started ? "Ready" : state.result ? "Finished" : paused ? "Paused" : "Live",
+  );
+  const locked = !started || Boolean(state.result);
+  ui.canvas.inert = locked;
   for (const button of [ui.pause, ui.attack, ui.target, ui.hold, ui.build])
-    button.disabled = Boolean(state.result);
+    button.disabled = locked;
 }
 
 function buildReason(): BuildFailure | null {
   if (cachedTick !== battle.state.tick) {
-    buildOptions = battle.buildOptions("blue");
+    buildOptions = battle.buildOptions(view.side);
     cachedTick = battle.state.tick;
   }
   return buildOptions[tile];
@@ -171,7 +189,7 @@ function selection(): Selection | null {
   const reason =
     mode === "build"
       ? buildReason()
-      : battle.canAttack("blue", tile)
+      : battle.canAttack(view.side, tile)
         ? null
         : "Outside the frontline";
   showText(
@@ -192,20 +210,18 @@ function submit(order: Order): void {
 }
 
 function chooseTile(): void {
-  if (tile < 0 || battle.state.result) return;
+  if (tile < 0 || !started || battle.state.result) return;
   if (mode === "build" && !buildReason())
-    submit({ type: "BUILD_BARRACKS", side: "blue", tile });
-  else if (mode === "attack" && battle.canAttack("blue", tile))
-    submit({ type: "ATTACK", side: "blue", tile });
+    submit({ type: "BUILD_BARRACKS", side: view.side, tile });
+  else if (mode === "attack" && battle.canAttack(view.side, tile))
+    submit({ type: "ATTACK", side: view.side, tile });
 }
 
 function pointerTile(event: MouseEvent): number {
   const bounds = ui.canvas.getBoundingClientRect();
-  const { map } = battle;
-  return tileAt(
-    map,
-    Math.floor(((event.clientX - bounds.left) / bounds.width) * map.width),
-    Math.floor(((event.clientY - bounds.top) / bounds.height) * map.height),
+  return view.tile(
+    Math.floor(((event.clientX - bounds.left) / bounds.width) * view.width),
+    Math.floor(((event.clientY - bounds.top) / bounds.height) * view.height),
   );
 }
 
@@ -214,7 +230,7 @@ ui.canvas.addEventListener("pointermove", (event) => {
 });
 ui.canvas.addEventListener("pointerleave", () => {
   tile = -1;
-  if (mode !== "orders") showText(ui.feedback, help[mode]);
+  if (mode !== "orders") showText(ui.feedback, helpText());
 });
 ui.canvas.addEventListener("click", (event) => {
   tile = pointerTile(event);
@@ -234,38 +250,48 @@ ui.canvas.addEventListener("keydown", (event) => {
   }[event.key];
   if (!direction) return;
   event.preventDefault();
-  const { map } = battle;
-  if (tile < 0) tile = map.hq.blue;
-  const next = tileAt(
-    map,
-    (tile % map.width) + direction[0],
-    Math.floor(tile / map.width) + direction[1],
-  );
+  if (tile < 0) tile = battle.map.hq[view.side];
+  const { x, y } = view.cells[tile];
+  const next = view.tile(x + direction[0], y + direction[1]);
   if (next >= 0) tile = next;
 });
 
 ui.pause.addEventListener("click", togglePause);
 ui.attack.addEventListener("click", () =>
-  submit({ type: "ATTACK_HQ", side: "blue" }),
+  submit({ type: "ATTACK_HQ", side: view.side }),
 );
-ui.hold.addEventListener("click", () => submit({ type: "HOLD", side: "blue" }));
+ui.hold.addEventListener("click", () =>
+  submit({ type: "HOLD", side: view.side }),
+);
 ui.target.addEventListener("click", () =>
   setMode(mode === "attack" ? "orders" : "attack"),
 );
 ui.build.addEventListener("click", () =>
   setMode(mode === "build" ? "orders" : "build"),
 );
-element("replay").addEventListener("click", () => {
-  battle = new Battle({ onEvent });
+function resetBattle(side: Faction, start: boolean): void {
+  started = start;
+  battle = new Battle({ commanders: [opponent(side)], onEvent });
+  view = new BoardView(battle.map, side);
+  renderer = new BattlefieldRenderer(ui.canvas, battle, view);
   paused = false;
   tile = -1;
   cachedTick = -1;
   ui.result.hidden = true;
+  ui.picker.hidden = started;
   setMode("orders");
   stopClock();
   updateHud();
-  ui.pause.focus();
-});
+  (started ? ui.pause : element(`choose-${side}`)).focus();
+}
+
+for (const side of factions)
+  element(`choose-${side}`).addEventListener("click", () =>
+    resetBattle(side, true),
+  );
+element("replay").addEventListener("click", () =>
+  resetBattle(view.side, false),
+);
 document.addEventListener("visibilitychange", stopClock);
 window.addEventListener("pagehide", stopClock);
 window.addEventListener("keydown", (event) => {
@@ -281,7 +307,8 @@ window.addEventListener("keydown", (event) => {
 
 const maxCatchUp = 5;
 function frame(timestamp: number): void {
-  const running = !paused && !document.hidden && !battle.state.result;
+  const running =
+    started && !paused && !document.hidden && !battle.state.result;
   if (running && lastFrame !== undefined) {
     accumulator = Math.min(
       accumulator + timestamp - lastFrame,
@@ -289,7 +316,7 @@ function frame(timestamp: number): void {
     );
     if (accumulator >= tickMilliseconds) {
       while (accumulator >= tickMilliseconds && !battle.state.result) {
-        renderer.remember(battle);
+        renderer.remember();
         battle.step();
         accumulator -= tickMilliseconds;
       }
@@ -297,11 +324,7 @@ function frame(timestamp: number): void {
     }
   }
   lastFrame = running ? timestamp : undefined;
-  renderer.draw(
-    battle,
-    running ? accumulator / tickMilliseconds : 1,
-    selection(),
-  );
+  renderer.draw(running ? accumulator / tickMilliseconds : 1, selection());
   requestAnimationFrame(frame);
 }
 
