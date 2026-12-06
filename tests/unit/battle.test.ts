@@ -95,6 +95,38 @@ describe("foundation and replay", () => {
 });
 
 describe("construction and production", () => {
+  it("lets both sides fund a third barracks while each of the first two trains", () => {
+    for (const side of ["blue", "red"] as const) {
+      const spawnedFrom = new Set<number>();
+      const battle = new Battle({
+        commanders: [],
+        onEvent: (event) => {
+          if (event.type === "spawn" && event.side === side)
+            spawnedFrom.add(event.barracks);
+        },
+      });
+      const [first, second] =
+        side === "blue" ? [field(8), field(9)] : [field(15, 11), field(14, 11)];
+      battle.queue({ type: "HOLD", side });
+      battle.queue({ type: "BUILD_BARRACKS", side, tile: first });
+      battle.step();
+      expect(battle.buildOptions(side)[second]).toBe("Build cooldown");
+      while (
+        battle.state.tick < ticks(45) &&
+        battle.state.armies[side].supply < supply(rules.barracks.cost)
+      ) {
+        battle.step();
+      }
+      expect(spawnedFrom.size).toBe(2);
+      expect(battle.buildOptions(side)[second]).toBeNull();
+      battle.queue({ type: "BUILD_BARRACKS", side, tile: second });
+      battle.step();
+      expect(
+        battle.state.barracks.filter((building) => building.side === side),
+      ).toHaveLength(3);
+    }
+  });
+
   it("validates every construction restriction and applies the same rules for both sides", () => {
     const state = createState(borderMap, 1);
     const failure = (tile: number) =>
