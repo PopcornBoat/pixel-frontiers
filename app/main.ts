@@ -118,6 +118,7 @@ function onEvent(event: BattleEvent): void {
 
 function setMode(next: Mode): void {
   mode = next;
+  tile = -1;
   ui.build.setAttribute("aria-pressed", String(mode === "build"));
   ui.target.setAttribute("aria-pressed", String(mode === "attack"));
   showText(ui.feedback, helpText());
@@ -299,7 +300,6 @@ function resetBattle(side: Faction, start: boolean): void {
   view = new BoardView(battle.map, side);
   renderer = new BattlefieldRenderer(ui.canvas, battle, view);
   paused = false;
-  tile = -1;
   cachedTick = -1;
   ui.result.hidden = true;
   ui.picker.hidden = started;
