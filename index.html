@@ -134,7 +134,8 @@
                 <span>Supply</span><strong id="supply"></strong>
               </div>
               <div class="supply-rates">
-                <span id="income"></span><span id="training-cost"></span>
+                <span id="income"></span><span id="territory-income"></span
+                ><span id="training-cost"></span>
               </div>
             </div>
           </section>
@@ -145,21 +146,50 @@
               <span id="current-order"></span>
             </div>
             <div class="command-grid">
-              <button type="button" id="attack-hq">Attack HQ</button>
-              <button type="button" id="attack-tile" aria-pressed="false">
-                Target tile
+              <button
+                type="button"
+                id="attack-hq"
+                aria-labelledby="attack-hq-label"
+                aria-describedby="attack-hq-help"
+              >
+                <strong id="attack-hq-label">Attack HQ</strong>
+                <span id="attack-hq-help">March on enemy HQ</span>
               </button>
-              <button type="button" id="hold">Hold</button>
-              <button type="button" id="build" aria-pressed="false">
-                Build barracks <small id="build-cost"></small>
+              <button
+                type="button"
+                id="attack-tile"
+                aria-pressed="false"
+                aria-labelledby="attack-tile-label"
+                aria-describedby="attack-tile-help"
+              >
+                <strong id="attack-tile-label">Capture land</strong>
+                <span id="attack-tile-help">Send troops to claim a tile</span>
+              </button>
+              <button
+                type="button"
+                id="hold"
+                aria-labelledby="hold-label"
+                aria-describedby="hold-help"
+              >
+                <strong id="hold-label">Hold ground</strong>
+                <span id="hold-help">Defend nearby land</span>
+              </button>
+              <button
+                type="button"
+                id="build"
+                aria-pressed="false"
+                aria-labelledby="build-label"
+                aria-describedby="build-help"
+              >
+                <strong id="build-label">Build barracks</strong>
+                <span id="build-help"
+                  ><span id="build-cost"></span> · Train troops here</span
+                >
               </button>
             </div>
             <p id="feedback" role="status"></p>
           </section>
-          <p class="instructions">
-            Take down the enemy HQ. Ashigaru train and fight automatically.
-            Claim connected land to build closer to the front.
-          </p>
+          <p class="instructions" id="territory-help"></p>
         </aside>
       </main>
     </div>

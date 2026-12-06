@@ -342,10 +342,20 @@ dd {
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
-.command-grid small {
-  display: inline-block;
-  margin-left: 2px;
-  opacity: 0.8;
+.command-grid button {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: 56px;
+  text-align: left;
+}
+.command-grid button span {
+  font-size: 0.64rem;
+  line-height: 1.28;
+  color: var(--muted);
+}
+.command-grid button[aria-pressed="true"] span {
+  color: #3c493c;
 }
 #feedback {
   min-height: 2.2em;
@@ -466,19 +476,10 @@ dd {
   .commands {
     padding: 8px;
   }
-  .command-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .command-grid button {
-    padding-inline: 2px;
-  }
 }
 
 @media (max-width: 370px) {
   .faction dl {
     display: grid;
-  }
-  .command-grid {
-    grid-template-columns: 1fr 1fr;
   }
 }

@@ -29,6 +29,7 @@ const ui = {
   phase: element("phase"),
   time: element("battle-time"),
   supply: element("supply"),
+  territoryIncome: element("territory-income"),
   picker: element("faction-picker"),
   result: element("result"),
   title: element("result-title"),
@@ -49,7 +50,11 @@ document
   .forEach((element) => showText(element, ` / ${rules.hq.hp}`));
 showText(element("income"), `HQ +${rules.supply.income}/s`);
 showText(element("training-cost"), `Training −${rules.ashigaru.cost}/unit`);
-showText(element("build-cost"), rules.barracks.cost);
+showText(element("build-cost"), `${rules.barracks.cost} Supply`);
+showText(
+  element("territory-help"),
+  `Each newly controlled tile linked to your HQ earns +${rules.supply.perCapturedTile} Supply/s, up to +${rules.supply.territoryIncomeCap}/s.`,
+);
 
 type Mode = "orders" | "attack" | "build";
 const names: Record<Faction, string> = { blue: "Blue", red: "Red" };
@@ -66,12 +71,12 @@ let view = new BoardView(battle.map, "blue");
 let renderer = new BattlefieldRenderer(ui.canvas, battle, view);
 
 function helpText(): string {
-  if (!started) return "Choose your faction to begin.";
+  if (!started) return "";
   if (mode === "attack")
-    return `Select a frontier tile or ${names[opponent(view.side)]} HQ.`;
+    return "Select a neutral or enemy tile touching land you own.";
   if (mode === "build")
-    return `Select connected ${names[view.side]} land. Costs ${rules.barracks.cost} Supply.`;
-  return "Choose an order or a construction site.";
+    return `Select a vacant ${names[view.side]} tile linked to your HQ.`;
+  return "Orders apply to your whole army. Troops fight automatically.";
 }
 
 function coordinates(tile: number): string {
@@ -82,19 +87,20 @@ function coordinates(tile: number): string {
 function onEvent(event: BattleEvent): void {
   if (event.type === "command" && event.input.order.side === view.side) {
     const { order } = event.input;
-    if (event.rejected) showText(ui.feedback, event.rejected);
+    if (event.rejected) showText(ui.feedback, buildFeedback(event.rejected));
     else if (order.type === "BUILD_BARRACKS")
       showText(ui.feedback, `Barracks built at ${coordinates(order.tile)}.`);
-    else if (order.type === "HOLD") showText(ui.feedback, "Hold order issued.");
+    else if (order.type === "HOLD")
+      showText(ui.feedback, "Troops will defend nearby land.");
     else if (order.type === "ATTACK_HQ")
       showText(
         ui.feedback,
-        `Attack ${names[opponent(view.side)]} HQ order issued.`,
+        `Troops are marching toward ${names[opponent(view.side)]} HQ.`,
       );
     else
       showText(
         ui.feedback,
-        `Attack order issued for ${coordinates(order.tile)}.`,
+        `Troops are advancing to ${coordinates(order.tile)}.`,
       );
   }
   if (event.type === "result") {
@@ -149,6 +155,7 @@ function updateHud(): void {
   const army = state.armies[view.side];
   const enemy = opponent(view.side);
   showText(ui.supply, Math.floor(army.supply / supply(1)));
+  showText(ui.territoryIncome, `Land +${army.territoryIncome}/s`);
   const strategy = army.strategy;
   showText(
     ui.order,
@@ -184,6 +191,23 @@ function buildReason(): BuildFailure | null {
   return buildOptions[tile];
 }
 
+function buildFeedback(reason: string): string {
+  const { tick, armies } = battle.state;
+  const army = armies[view.side];
+  if (reason === "Build cooldown") {
+    return `Build ready in ${Math.ceil((army.buildReadyAt - tick) / rules.ticksPerSecond)}s`;
+  }
+  if (reason === "Insufficient Supply") {
+    const missing = Math.ceil(
+      (supply(rules.barracks.cost) - army.supply) / supply(1),
+    );
+    return `Need ${missing} more Supply`;
+  }
+  if (reason === "Barracks cap reached")
+    return `Barracks cap reached (${rules.barracks.cap} total)`;
+  return reason;
+}
+
 function selection(): Selection | null {
   if (tile < 0 || mode === "orders") return null;
   const reason =
@@ -191,11 +215,11 @@ function selection(): Selection | null {
       ? buildReason()
       : battle.canAttack(view.side, tile)
         ? null
-        : "Outside the frontline";
+        : "Choose a tile touching your land";
   showText(
     ui.feedback,
     reason
-      ? `${coordinates(tile)} · ${reason}`
+      ? `${coordinates(tile)} · ${buildFeedback(reason)}`
       : mode === "build"
         ? `${coordinates(tile)} · Build for ${rules.barracks.cost} Supply`
         : `${coordinates(tile)} · Attack here`,

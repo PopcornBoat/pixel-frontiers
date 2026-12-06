@@ -4,7 +4,9 @@
 
 - Added faction selection and a vertical battlefield with the selected army at the bottom.
 - Increased HQ income for both factions from 4 to 9 Supply per second so two active barracks can keep training while saving for a third.
-- Showed HQ income and automatic training costs beside the Supply balance.
+- Reduced barracks cost from 60 to 30 Supply so construction can resume near the end of its cooldown.
+- Added up to 4 extra Supply per second from newly captured, HQ-connected land.
+- Added plain-language order descriptions, separate income and training lines, and placement previews that show the remaining cooldown or Supply shortfall.
 
 ## 0.1.0
 
