@@ -67,6 +67,7 @@ export interface StampedOrder {
 
 export interface Army {
   supply: number;
+  territoryIncome: number;
   buildReadyAt: number;
   holdUntil: number;
   strategy: Strategy;
@@ -89,7 +90,7 @@ export interface Result {
 }
 
 export interface BattleState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   mapId: string;
   contentHash: string;
   tick: number;

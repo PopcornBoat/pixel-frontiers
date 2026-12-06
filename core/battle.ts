@@ -7,6 +7,7 @@ import {
   connectedLand,
   runEconomy,
   updateBarracksTerritory,
+  updateTerritoryIncome,
 } from "./economy";
 import { Geometry } from "./geometry";
 import { borderMap, territoryCount } from "./map";
@@ -177,8 +178,9 @@ export class Battle {
       return;
     }
 
-    if (this.capture.resolve(state, this.observe, this.trace))
-      this.lastProgress = state.tick;
+    const capture = this.capture.resolve(state, this.observe, this.trace);
+    if (capture) this.lastProgress = state.tick;
+    if (capture === "ownership") updateTerritoryIncome(this.geometry, state);
     updateBarracksTerritory(state, this.observe);
     runEconomy(this.geometry, state, this.observe);
     if (state.tick >= ticks(rules.matchSeconds)) this.finish(this.timeResult());

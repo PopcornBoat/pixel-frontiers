@@ -33,6 +33,7 @@ export function createState(map: BattleMap, seed: number): BattleState {
   }
   const army = (side: Faction): Army => ({
     supply: supply(rules.supply.initial),
+    territoryIncome: 0,
     buildReadyAt: 0,
     holdUntil: 0,
     strategy: { type: "attack", tile: map.hq[opponent(side)] },
@@ -52,7 +53,7 @@ export function createState(map: BattleMap, seed: number): BattleState {
     disabledUntil: null,
   });
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     mapId: map.id,
     contentHash: hash({ map, rules }),
     tick: 0,

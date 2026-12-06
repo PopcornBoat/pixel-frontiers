@@ -32,7 +32,7 @@ export class Capture {
     state: BattleState,
     emit: EventSink,
     trace?: (tile: number, control: number, remainder: number) => void,
-  ): boolean {
+  ): "ownership" | "pressure" | null {
     const { map } = this.geometry;
     const { positionScale: scale, capture } = rules;
     const radius = position(capture.radius);
@@ -97,6 +97,7 @@ export class Capture {
       if (Math.abs(total) === limit && current.owner !== side)
         this.flips.push({ tile, side });
     }
+    const ownershipChanged = this.flips.length > 0;
     for (const { tile, side } of this.flips) {
       const from = state.territory[tile].owner;
       state.territory[tile].owner = side;
@@ -104,6 +105,6 @@ export class Capture {
     }
     this.touched.length = 0;
     this.flips.length = 0;
-    return progressed;
+    return ownershipChanged ? "ownership" : progressed ? "pressure" : null;
   }
 }

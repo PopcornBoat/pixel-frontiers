@@ -1,5 +1,5 @@
 export const rules = {
-  version: "vs0.2",
+  version: "vs0.3",
   width: 24,
   height: 24,
   tilePixels: 16,
@@ -7,9 +7,15 @@ export const rules = {
   positionScale: 1_000,
   matchSeconds: 600,
   stallSeconds: 45,
-  supply: { initial: 90, income: 9, cap: 999 },
+  supply: {
+    initial: 90,
+    income: 9,
+    perCapturedTile: 1,
+    territoryIncomeCap: 4,
+    cap: 999,
+  },
   hq: { hp: 850 },
-  barracks: { hp: 220, cost: 60, cooldown: 10, cap: 3, grace: 5 },
+  barracks: { hp: 220, cost: 30, cooldown: 10, cap: 3, grace: 5 },
   ashigaru: {
     hp: 70,
     cost: 20,

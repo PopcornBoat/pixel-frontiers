@@ -18,4 +18,10 @@ The authored values give three soldiers a maximum capture rate of 20 points per 
 
 The v0.3 income of 4 Supply per second exactly funded one barracks training a 20-Supply Ashigaru every five seconds. After a player bought the first extra barracks, automatic training absorbed incoming Supply before it could reach the 60-Supply construction cost.
 
-Both factions now receive 9 Supply per second from HQ. This is the lowest whole-number income that leaves a surplus with two barracks training at full speed. Three barracks training at full speed average 12 Supply per second, so the third increases burst production and competes for Supply as the opening stock runs down. Build and training costs and the build cooldown retain their v0.3 values. The HUD shows both income and training costs. The config version and content hash identify the new economy.
+Both factions receive 9 Supply per second from HQ. This is the lowest whole-number income that leaves a surplus with two barracks training at full speed. Three barracks training at full speed average 12 Supply per second. At the time of this change, build and training costs and the build cooldown still matched v0.3.
+
+## 004 — Expand earlier and fund production with captured land
+
+Construction costs 30 Supply per barracks. The 10-second cooldown and three-barracks cap still limit placement for both factions. With both starting and newly built barracks training, the opening budget can fund the third barracks around the end of the cooldown.
+
+Each fully controlled capturable tile outside a faction's starting territory yields 1 Supply per second while connected to that faction's HQ. The bonus is capped at 4 Supply per second. The full 12 Supply per second to train from three barracks is available with three such tiles. A tile flip recomputes both factions' income after all ownership changes for the tick. Ownership loss or a severed path removes the bonus. Repeated captures only change the ongoing rate and yield no immediate payout. Both factions use the same income, costs and caps. The schema and config versions identify the new state and rules.

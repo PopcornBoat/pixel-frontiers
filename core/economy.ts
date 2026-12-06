@@ -25,6 +25,24 @@ export function connectedLand(
   );
 }
 
+export function updateTerritoryIncome(
+  geometry: Geometry,
+  state: BattleState,
+): void {
+  const { perCapturedTile, territoryIncomeCap } = rules.supply;
+  for (const side of factions) {
+    let income = 0;
+    for (const tile of connectedLand(geometry, state, side)) {
+      const terrain = geometry.map.tiles[tile];
+      if (terrain.capturable && terrain.initialOwner !== side) {
+        income += perCapturedTile;
+        if (income >= territoryIncomeCap) break;
+      }
+    }
+    state.armies[side].territoryIncome = Math.min(income, territoryIncomeCap);
+  }
+}
+
 export function buildFailure(
   geometry: Geometry,
   state: BattleState,
@@ -169,7 +187,7 @@ export function runEconomy(
     if (state.hq[side].hp <= 0) continue;
     const army = state.armies[side];
     const income = Math.min(
-      rules.supply.income,
+      rules.supply.income + army.territoryIncome,
       supply(rules.supply.cap) - army.supply,
     );
     army.supply += income;
