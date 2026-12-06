@@ -17,8 +17,8 @@ Open the local URL printed by Vite. To work on the game with hot reload, run `np
 - Choose **Play Blue** or **Play Red** to start. Your army deploys from the bottom of the map. After a match, **Play again** opens faction selection.
 - **Attack HQ** directs your army at the enemy HQ. **Capture land** sends troops to a neutral or enemy tile touching territory you own.
 - **Hold ground** keeps soldiers near defensible ground close to their current positions. Nearby combat is automatic.
-- **Build barracks** spends 30 Supply to build on a vacant, buildable tile owned by your faction and connected to your HQ. Placement previews show any Supply shortfall or remaining cooldown.
-- Each HQ earns 9 Supply per second. New territory connected to its faction's HQ earns 1 extra Supply per tile per second, up to 4 extra. Each training order spends 20 Supply.
+- **Build barracks** spends 30 Supply to build on a vacant, buildable tile owned by your faction and connected to your HQ. Eligible sites, available Supply, and the build cooldown determine how many you can build. Placement previews show any Supply shortfall or remaining cooldown.
+- Each HQ earns 9 Supply per second. Every new tile connected to its faction's HQ adds 1 Supply per second to that faction's income. Each training order spends 20 Supply.
 - **Pause** freezes the battle. You can still give orders, which take effect in the order received on the next tick after resuming.
 - The map supports mouse, touch, and arrow keys with Enter. Capture pressure appears on the tile that is under pressure. Its base color changes at full capture.
 

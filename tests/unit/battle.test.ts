@@ -100,7 +100,7 @@ describe("foundation and replay", () => {
 });
 
 describe("construction and production", () => {
-  it("pays capped income only for fully controlled new land linked to the faction HQ", () => {
+  it("pays for every fully controlled new tile linked to the faction HQ", () => {
     for (const side of ["blue", "red"] as const) {
       const enemy = side === "blue" ? "red" : "blue";
       const state = createState(borderMap, 1);
@@ -108,7 +108,8 @@ describe("construction and production", () => {
       const [link, ...land] = Array.from({ length: 6 }, (_, index) =>
         side === "blue" ? field(11 + index) : field(12 - index, 11),
       );
-      for (const tile of land) state.territory[tile].owner = side;
+      const extraTile = land.at(-1)!;
+      for (const tile of land.slice(0, -1)) state.territory[tile].owner = side;
       state.territory[link].control = side === "blue" ? 99 : -99;
       updateTerritoryIncome(geometry, state);
       expect(state.armies[side].territoryIncome).toBe(0);
@@ -116,14 +117,18 @@ describe("construction and production", () => {
       state.territory[link].owner = side;
       updateTerritoryIncome(geometry, state);
       expect(state.armies[side].territoryIncome).toBe(
-        rules.supply.territoryIncomeCap,
+        5 * rules.supply.perCapturedTile,
       );
+      state.territory[extraTile].owner = side;
+      updateTerritoryIncome(geometry, state);
+      const landIncome = 6 * rules.supply.perCapturedTile;
+      expect(state.armies[side].territoryIncome).toBe(landIncome);
       expect(state.armies[enemy].territoryIncome).toBe(0);
       const before = state.armies[side].supply;
       for (let tick = 0; tick < ticks(1); tick++)
         runEconomy(geometry, state, noop);
       expect(state.armies[side].supply - before).toBe(
-        supply(rules.supply.income + rules.supply.territoryIncomeCap),
+        supply(rules.supply.income + landIncome),
       );
 
       state.territory[link].owner = enemy;
@@ -132,9 +137,7 @@ describe("construction and production", () => {
       expect(state.territory[land[0]].owner).toBe(side);
       state.territory[link].owner = side;
       updateTerritoryIncome(geometry, state);
-      expect(state.armies[side].territoryIncome).toBe(
-        rules.supply.territoryIncomeCap,
-      );
+      expect(state.armies[side].territoryIncome).toBe(landIncome);
     }
   });
 
@@ -170,6 +173,33 @@ describe("construction and production", () => {
     }
   });
 
+  it("accepts a fourth barracks order for both factions", () => {
+    const battle = new Battle({ commanders: [] });
+    battle.queue({ type: "HOLD", side: "blue" });
+    battle.queue({ type: "HOLD", side: "red" });
+    for (const x of [8, 9, 7]) {
+      const blue = field(x);
+      const red = field(battle.map.width - 1 - x, 11);
+      while (
+        battle.state.tick < ticks(45) &&
+        (battle.buildOptions("blue")[blue] ||
+          battle.buildOptions("red")[red] ||
+          battle.state.tick < ticks(10))
+      ) {
+        battle.step();
+      }
+      expect(battle.buildOptions("blue")[blue]).toBeNull();
+      expect(battle.buildOptions("red")[red]).toBeNull();
+      battle.queue({ type: "BUILD_BARRACKS", side: "blue", tile: blue });
+      battle.queue({ type: "BUILD_BARRACKS", side: "red", tile: red });
+      battle.step();
+    }
+    for (const side of ["blue", "red"] as const)
+      expect(
+        battle.state.barracks.filter((building) => building.side === side),
+      ).toHaveLength(4);
+  });
+
   it("validates every construction restriction and applies the same rules for both sides", () => {
     const state = createState(borderMap, 1);
     const failure = (tile: number) =>
@@ -192,7 +222,9 @@ describe("construction and production", () => {
     expect(failure(field(9))).toBe("Insufficient Supply");
     state.armies.blue.supply = supply(70);
     addBarracks(state, "blue", field(9), noop);
-    expect(failure(field(8))).toBe("Barracks cap reached");
+    expect(failure(field(8))).toBe("Build cooldown");
+    state.tick += ticks(rules.barracks.cooldown);
+    expect(failure(field(8))).toBeNull();
   });
 
   it("accrues and spends Supply exactly once, then spawns after five seconds", () => {
@@ -312,12 +344,13 @@ describe("commander and combat", () => {
     );
   });
 
-  it("has AI issue the same paid orders without exceeding construction or troop caps", () => {
+  it("lets AI expand beyond three barracks while respecting cooldown, Supply, and troop caps", () => {
     const battle = new Battle({ commanders: ["blue", "red"], seed: 42 });
     const lastBuild = {
       blue: -ticks(rules.barracks.cooldown),
       red: -ticks(rules.barracks.cooldown),
     };
+    let peakBarracks = 0;
     const audited = new Battle({
       commanders: ["blue", "red"],
       seed: 42,
@@ -338,12 +371,15 @@ describe("commander and combat", () => {
         expect(
           battle.state.soldiers.filter((unit) => unit.side === side).length,
         ).toBeLessThanOrEqual(rules.ashigaru.cap);
-        expect(
-          battle.state.barracks.filter((unit) => unit.side === side).length,
-        ).toBeLessThanOrEqual(rules.barracks.cap);
+        peakBarracks = Math.max(
+          peakBarracks,
+          battle.state.barracks.filter((building) => building.side === side)
+            .length,
+        );
       }
     }
     expect(lastBuild.red).toBeGreaterThan(0);
+    expect(peakBarracks).toBeGreaterThan(3);
     expect(hash(battle.state)).toBe(hash(audited.state));
   });
 

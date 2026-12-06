@@ -74,7 +74,7 @@ for (const team of ["Blue", "Red"] as const) {
     await hold.click();
     await build.click();
     await pick(page, 12, 15, Boolean(hasTouch));
-    await expect(buildings).toHaveText("2/3");
+    await expect(buildings).toHaveText("2");
     await expect(page.locator("#training-cost")).toHaveText(
       "Training −20/unit",
     );
@@ -84,7 +84,7 @@ for (const team of ["Blue", "Red"] as const) {
     await expect(page.getByRole("status")).toContainText(/Build ready in \d+s/);
     await page.clock.runFor(11_000);
     await pick(page, 12, 14, Boolean(hasTouch));
-    await expect(buildings).toHaveText("3/3");
+    await expect(buildings).toHaveText("3");
     await expect(page.getByRole("status")).toHaveText("Barracks built at M15.");
   });
 }
@@ -102,7 +102,7 @@ test("pauses, previews illegal builds and applies queued commands on resume", as
   const stoppedAt = await time.textContent();
   await page.clock.runFor(2_500);
   await expect(time).toHaveText(stoppedAt!);
-  await expect(page.locator("#blue-barracks")).toHaveText("1/3");
+  await expect(page.locator("#blue-barracks")).toHaveText("1");
   await page.getByRole("button", { name: "Build barracks" }).click();
   await pick(page, 12, 7, Boolean(hasTouch));
   await expect(feedback).toContainText("Enemy territory");
@@ -110,10 +110,10 @@ test("pauses, previews illegal builds and applies queued commands on resume", as
   await expect(feedback).toHaveText("Order queued for resume.");
   await page.getByRole("button", { name: "Hold ground", exact: true }).click();
   await page.clock.runFor(1_000);
-  await expect(page.locator("#blue-barracks")).toHaveText("1/3");
+  await expect(page.locator("#blue-barracks")).toHaveText("1");
   await page.getByRole("button", { name: "Resume" }).click();
   await page.clock.runFor(600);
-  await expect(page.locator("#blue-barracks")).toHaveText("2/3");
+  await expect(page.locator("#blue-barracks")).toHaveText("2");
   await expect(page.locator("#current-order")).toHaveText("Holding ground");
   await page.getByRole("button", { name: "Attack HQ" }).click();
   await expect(page.locator("#current-order")).toHaveText("Attacking Red HQ");
@@ -132,7 +132,7 @@ test("captures a neutral tile, shows its new income and builds there", async ({
   const build = page.getByRole("button", { name: "Build barracks" });
   await build.click();
   await pick(page, 12, 15, Boolean(hasTouch));
-  await expect(page.locator("#blue-barracks")).toHaveText("2/3");
+  await expect(page.locator("#blue-barracks")).toHaveText("2");
   const capture = page.getByRole("button", { name: "Capture land" });
   await expect(capture).toHaveAccessibleDescription(
     "Send troops to claim a tile",
@@ -148,11 +148,11 @@ test("captures a neutral tile, shows its new income and builds there", async ({
     Number(await page.locator("#blue-tiles").textContent()),
   ).toBeGreaterThan(263);
   expect(await color()).not.toEqual(neutral);
-  await expect(page.locator("#territory-income")).toHaveText(/Land \+[1-4]\/s/);
+  await expect(page.locator("#territory-income")).toHaveText("Land +1/s");
   await build.click();
   await pick(page, 4, 12, Boolean(hasTouch));
   await expect(page.getByRole("status")).toHaveText("Barracks built at E13.");
-  await expect(page.locator("#blue-barracks")).toHaveText("3/3");
+  await expect(page.locator("#blue-barracks")).toHaveText("3");
 });
 
 test("stops in the background and resumes without catch-up", async ({

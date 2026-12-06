@@ -80,7 +80,6 @@ export type BuildFailure =
   | "Neutral territory"
   | "Occupied tile"
   | "Disconnected from HQ"
-  | "Barracks cap reached"
   | "Build cooldown"
   | "Insufficient Supply";
 

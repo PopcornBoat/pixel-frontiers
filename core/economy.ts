@@ -29,17 +29,15 @@ export function updateTerritoryIncome(
   geometry: Geometry,
   state: BattleState,
 ): void {
-  const { perCapturedTile, territoryIncomeCap } = rules.supply;
   for (const side of factions) {
     let income = 0;
     for (const tile of connectedLand(geometry, state, side)) {
       const terrain = geometry.map.tiles[tile];
       if (terrain.capturable && terrain.initialOwner !== side) {
-        income += perCapturedTile;
-        if (income >= territoryIncomeCap) break;
+        income += rules.supply.perCapturedTile;
       }
     }
-    state.armies[side].territoryIncome = Math.min(income, territoryIncomeCap);
+    state.armies[side].territoryIncome = income;
   }
 }
 
@@ -60,11 +58,6 @@ export function buildFailure(
     return "Occupied tile";
   if (!(connected ?? connectedLand(geometry, state, side)).has(tile))
     return "Disconnected from HQ";
-  if (
-    state.barracks.filter((barracks) => barracks.side === side).length >=
-    rules.barracks.cap
-  )
-    return "Barracks cap reached";
   const army = state.armies[side];
   if (army.buildReadyAt > state.tick) return "Build cooldown";
   if (army.supply < supply(rules.barracks.cost)) return "Insufficient Supply";

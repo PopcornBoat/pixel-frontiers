@@ -81,9 +81,7 @@ export function planCommander(
   if (
     !allowBuilding ||
     army.supply < supply(rules.barracks.cost) ||
-    army.buildReadyAt > state.tick ||
-    state.barracks.filter((building) => building.side === side).length >=
-      rules.barracks.cap
+    army.buildReadyAt > state.tick
   ) {
     return { rationale, orders };
   }

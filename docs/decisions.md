@@ -22,6 +22,10 @@ Both factions receive 9 Supply per second from HQ. This is the lowest whole-numb
 
 ## 004 — Expand earlier and fund production with captured land
 
-Construction costs 30 Supply per barracks. The 10-second cooldown and three-barracks cap still limit placement for both factions. With both starting and newly built barracks training, the opening budget can fund the third barracks around the end of the cooldown.
+Construction dropped to 30 Supply per barracks. At the time of the change, the 10-second cooldown and three-barracks cap limited placement for both factions. With both starting and newly built barracks training, the opening budget could fund the third barracks around the end of the cooldown.
 
-Each fully controlled capturable tile outside a faction's starting territory yields 1 Supply per second while connected to that faction's HQ. The bonus is capped at 4 Supply per second. The full 12 Supply per second to train from three barracks is available with three such tiles. A tile flip recomputes both factions' income after all ownership changes for the tick. Ownership loss or a severed path removes the bonus. Repeated captures only change the ongoing rate and yield no immediate payout. Both factions use the same income, costs and caps. The schema and config versions identify the new state and rules.
+Each fully controlled capturable tile outside a faction's starting territory yields 1 Supply per second while connected to that faction's HQ. This initially capped the bonus at 4 Supply per second. A tile flip recomputes both factions' income after all ownership changes for the tick. Ownership loss or a severed path removes the bonus. Repeated captures only change the ongoing rate and yield no immediate payout.
+
+## 005 — Let construction and income grow with territory
+
+Both factions can build as many barracks as their legal tiles, Supply and construction cooldown allow. Every qualifying captured tile increases income by 1 Supply per second. Stored Supply and active troops retain their separate limits.

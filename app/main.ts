@@ -53,7 +53,7 @@ showText(element("training-cost"), `Training −${rules.ashigaru.cost}/unit`);
 showText(element("build-cost"), `${rules.barracks.cost} Supply`);
 showText(
   element("territory-help"),
-  `Each newly controlled tile linked to your HQ earns +${rules.supply.perCapturedTile} Supply/s, up to +${rules.supply.territoryIncomeCap}/s.`,
+  `Each newly controlled tile linked to your HQ earns +${rules.supply.perCapturedTile} Supply/s.`,
 );
 
 type Mode = "orders" | "attack" | "build";
@@ -150,7 +150,7 @@ function updateHud(): void {
     );
     showText(
       team.buildings,
-      `${state.barracks.filter((building) => building.side === side).length}/${rules.barracks.cap}`,
+      state.barracks.filter((building) => building.side === side).length,
     );
   }
   const army = state.armies[view.side];
@@ -204,8 +204,6 @@ function buildFeedback(reason: string): string {
     );
     return `Need ${missing} more Supply`;
   }
-  if (reason === "Barracks cap reached")
-    return `Barracks cap reached (${rules.barracks.cap} total)`;
   return reason;
 }
 
